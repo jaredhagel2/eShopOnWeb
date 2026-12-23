@@ -23,7 +23,14 @@ jobs:
         with:
           languages: csharp
           build-mode: manual
-          queries: security-and-quality
+          # Built-in queries the suite leaves out (low or no precision rating)
+          config: |
+            queries:
+              - uses: security-and-quality
+            packs:
+              - "codeql/csharp-queries:Security Features/CWE-798/HardcodedCredentials.ql"
+              - "codeql/csharp-queries:Security Features/CWE-798/HardcodedConnectionString.ql"
+              - "codeql/csharp-queries:experimental/Security Features/CWE-759/HashWithoutSalt.ql"
       - name: Build
         run: dotnet build eShopOnWeb.slnx --configuration Release
       - uses: github/codeql-action/analyze@v4
