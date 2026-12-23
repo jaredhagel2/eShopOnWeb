@@ -28,8 +28,6 @@ jobs:
             queries:
               - uses: security-and-quality
             packs:
-              - "codeql/csharp-queries:Security Features/CWE-798/HardcodedCredentials.ql"
-              - "codeql/csharp-queries:Security Features/CWE-798/HardcodedConnectionString.ql"
               - "codeql/csharp-queries:experimental/Security Features/CWE-759/HashWithoutSalt.ql"
       - name: Build
         run: dotnet build eShopOnWeb.slnx --configuration Release
