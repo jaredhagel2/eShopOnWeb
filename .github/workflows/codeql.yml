@@ -28,9 +28,27 @@ jobs:
         run: dotnet build eShopOnWeb.slnx --configuration Release
       - uses: github/codeql-action/analyze@v4
 
+  # GitHub's manifest parsing misses versions set in Directory.Packages.props,
+  # so submit the versions NuGet actually restores.
+  dependency-submission:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+      - name: Restore
+        run: dotnet restore eShopOnWeb.slnx
+      - uses: advanced-security/component-detection-dependency-submission-action@v0.2.1
+
   dependency-review:
     if: github.event_name == 'pull_request'
+    needs: dependency-submission
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/dependency-review-action@v4
+        with:
+          retry-on-snapshot-warnings: true
