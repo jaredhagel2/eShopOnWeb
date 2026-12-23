@@ -14,6 +14,7 @@
 
   <ItemGroup>
     <PackageReference Include="Ardalis.ListStartupServices" />
+    <PackageReference Include="System.Data.SqlClient" />
     <PackageReference Include="Ardalis.Specification" />
     <PackageReference Include="Aspire.Seq" />
     <PackageReference Include="AspNetCore.Security.OAuth.Extensions" />
