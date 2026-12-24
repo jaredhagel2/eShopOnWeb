@@ -38,6 +38,8 @@ jobs:
           output-format: sarif
           severity-cutoff: high
           fail-build: false   # report only
+          # The action's default (v0.110.0) matched Go and npm OpenTelemetry CVEs to the .NET packages.
+          grype-version: v0.121.3
       - name: Point findings at the package manifest
         run: |
           cp "${{ steps.scan.outputs.sarif }}" grype.sarif
@@ -71,6 +73,6 @@ jobs:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: |
           dotnet tool install --global dotnet-sonarscanner
-          dotnet sonarscanner begin /k:jaredhagel2_eShopOnWeb /o:jaredhagel2 /d:sonar.host.url=https://sonarcloud.io /d:sonar.token="$SONAR_TOKEN" /d:sonar.exclusions="docs/**,**/wwwroot/lib/**,**/Migrations/**" /d:sonar.xml.file.suffixes=".xml,.xsd,.xsl,.props" /d:sonar.sarifReportPaths="$PWD/grype.sarif"
+          dotnet sonarscanner begin /k:jaredhagel2_eShopOnWeb /o:jaredhagel2 /d:sonar.host.url=https://sonarcloud.io /d:sonar.token="$SONAR_TOKEN" /d:sonar.exclusions="docs/**,**/wwwroot/lib/**,**/Migrations/**" /d:sonar.sarifReportPaths="$PWD/grype.sarif"
           dotnet build eShopOnWeb.slnx --configuration Release
           dotnet sonarscanner end /d:sonar.token="$SONAR_TOKEN"
