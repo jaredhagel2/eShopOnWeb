@@ -1,8 +1,7 @@
 name: SonarQube Cloud
 
 on:
-  push:
-    branches: [ baseline ]
+  # Pushes to baseline are analyzed by sbom-cve.yml, which also imports the CVE report.
   pull_request:
     branches: [ baseline ]
   workflow_dispatch:

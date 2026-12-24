@@ -1,0 +1,76 @@
+name: SBOM and CVE report
+
+on:
+  push:
+    branches: [ baseline ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sbom-cve:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+      - name: Publish what ships
+        run: |
+          dotnet publish src/Web/Web.csproj --configuration Release --output publish/Web
+          dotnet publish src/PublicApi/PublicApi.csproj --configuration Release --output publish/PublicApi
+      - name: Generate SBOM (Syft, SPDX)
+        uses: anchore/sbom-action@v0
+        with:
+          path: publish
+          format: spdx-json
+          output-file: sbom.spdx.json
+          artifact-name: sbom.spdx.json
+      - name: Scan SBOM for CVEs (Grype)
+        id: scan
+        uses: anchore/scan-action@v7
+        with:
+          sbom: sbom.spdx.json
+          output-format: sarif
+          severity-cutoff: high
+          fail-build: false   # report only
+      - name: Point findings at the package manifest
+        run: |
+          cp "${{ steps.scan.outputs.sarif }}" grype.sarif
+          python3 .github/scripts/prepare_grype_sarif.py grype.sarif
+      - name: Show in GitHub Security tab
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: grype.sarif
+          category: grype
+      - uses: actions/upload-artifact@v4
+        with:
+          name: grype-sarif
+          path: grype.sarif
+
+  # Imports the same findings into SonarQube Cloud, together with the normal analysis.
+  sonarqube:
+    needs: sbom-cve
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+      - uses: actions/download-artifact@v4
+        with:
+          name: grype-sarif
+      - name: Scan
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          dotnet tool install --global dotnet-sonarscanner
+          dotnet sonarscanner begin /k:jaredhagel2_eShopOnWeb /o:jaredhagel2 /d:sonar.host.url=https://sonarcloud.io /d:sonar.token="$SONAR_TOKEN" /d:sonar.exclusions="docs/**,**/wwwroot/lib/**,**/Migrations/**" /d:sonar.xml.file.suffixes=".xml,.xsd,.xsl,.props" /d:sonar.sarifReportPaths="$PWD/grype.sarif"
+          dotnet build eShopOnWeb.slnx --configuration Release
+          dotnet sonarscanner end /d:sonar.token="$SONAR_TOKEN"
